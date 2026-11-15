@@ -1,0 +1,3 @@
+# Core has zero third-party dependencies (uses Python standard library).
+# Optional development dependencies:
+pytest>=7.0.0
