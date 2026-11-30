@@ -1,8 +1,11 @@
 """Crypto price retrieval module using public APIs."""
 import json
+import logging
 import urllib.request
 import urllib.error
 from typing import Dict, List, Optional
+
+logger = logging.getLogger(__name__)
 
 COINGECKO_API = "https://api.coingecko.com/api/v3/simple/price"
 
@@ -53,7 +56,7 @@ def fetch_prices(coin_ids: List[str], vs_currency: str = "usd", timeout: int = 8
                     if cid in payload and vs_currency in payload[cid]:
                         results[cid] = float(payload[cid][vs_currency])
                 return results
-    except (urllib.error.URLError, json.JSONDecodeError, TimeoutError):
-        pass
+    except (urllib.error.URLError, json.JSONDecodeError, TimeoutError) as exc:
+        logger.warning("Failed to fetch CoinGecko prices: %s", exc)
 
     return {}
