@@ -4,6 +4,7 @@ import sys
 from portfolio.storage import PortfolioStorage
 from portfolio.api import fetch_prices, resolve_coin_id
 from portfolio.calculator import calculate_portfolio_metrics
+from portfolio.exporter import export_to_csv
 
 def format_row(cols, widths, aligns=None):
     if aligns is None:
@@ -75,6 +76,21 @@ def cmd_list(args, storage: PortfolioStorage):
     print(f"Net Profit/Loss:  {total_prefix}${report['total_pnl_usd']:.2f} ({total_prefix}{report['total_pnl_pct']:.2f}%)")
     print()
 
+def cmd_export(args, storage: PortfolioStorage):
+    positions = storage.list_positions()
+    if not positions:
+        print("[!] Cannot export: portfolio is empty.")
+        return
+
+    coin_ids = [p["coin_id"] for p in positions]
+    prices = {}
+    if not args.offline:
+        print("Fetching live market prices for export...")
+        prices = fetch_prices(coin_ids)
+
+    export_to_csv(args.output, positions, prices)
+    print(f"[OK] Exported {len(positions)} positions to {args.output}")
+
 def main():
     parser = argparse.ArgumentParser(
         prog="crypto-tracker",
@@ -98,6 +114,11 @@ def main():
     p_list = subparsers.add_parser("list", help="Display all portfolio positions and current valuation")
     p_list.add_argument("--offline", action="store_true", help="Do not make network requests; use buy prices")
 
+    # export
+    p_export = subparsers.add_parser("export", help="Export portfolio data to CSV file")
+    p_export.add_argument("output", help="Path to output CSV file")
+    p_export.add_argument("--offline", action="store_true", help="Use entry prices without network calls")
+
     args = parser.parse_args()
     storage = PortfolioStorage(args.file)
 
@@ -107,6 +128,8 @@ def main():
         cmd_remove(args, storage)
     elif args.command == "list":
         cmd_list(args, storage)
+    elif args.command == "export":
+        cmd_export(args, storage)
 
 if __name__ == "__main__":
     main()
